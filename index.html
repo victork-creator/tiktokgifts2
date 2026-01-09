@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Roulette</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #b1bac7;
+            color: #1a1a1a;
+            overflow-x: hidden;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Плаваючі фонові іконки */
+        .floating-icon {
+            position: fixed;
+            pointer-events: none;
+            opacity: 0.25;
+            z-index: 1;
+        }
+
+        @keyframes float-1 {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(80vw, 20vh) rotate(120deg); }
+            66% { transform: translate(10vw, 70vh) rotate(240deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+
+        @keyframes float-2 {
+            0% { transform: translate(100vw, 100vh) rotate(0deg); }
+            50% { transform: translate(10vw, 10vh) rotate(-180deg); }
+            100% { transform: translate(100vw, 100vh) rotate(-360deg); }
+        }
+
+        @keyframes float-3 {
+            0% { transform: translate(0, 100vh) rotate(0deg); }
+            50% { transform: translate(90vw, 20vh) rotate(180deg); }
+            100% { transform: translate(0, 100vh) rotate(360deg); }
+        }
+
+        /* Стилі модальних вікон */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 24px;
+            padding: 30px;
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            z-index: 110;
+        }
+
+        /* Секція інвентарю */
+        .inventory-section {
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .won-container {
+            display: flex;
+            gap: 12px;
+            height: 90px;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            overflow-x: auto;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .won-item {
+            min-width: 60px;
+            text-align: center;
+            animation: bounceIn 0.5s ease-out;
+        }
+
+        .won-item img {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            margin: 0 auto;
+        }
+
+        .won-item p {
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* Рулетка */
+        .roulette-wrapper {
+            position: relative;
+            width: 100vw;
+            max-width: 600px;
+            height: 160px;
+            margin: 30px 0;
+            overflow: hidden;
+            border-top: 3px solid #fe2c55;
+            border-bottom: 3px solid #fe2c55;
+            background: rgba(255, 255, 255, 0.3);
+            z-index: 10;
+        }
+
+        .roulette-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #fe2c55;
+            z-index: 20;
+            transform: translateX(-50%);
+            box-shadow: 0 0 10px rgba(254, 44, 85, 0.5);
+        }
+
+        .roulette-track {
+            display: flex;
+            transition: transform 5s cubic-bezier(0.15, 0, 0.15, 1);
+            will-change: transform;
+        }
+
+        .gift-item {
+            min-width: 120px;
+            height: 160px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            border-right: 1px solid rgba(0, 0, 0, 0.05);
+            flex-shrink: 0;
+        }
+
+        .gift-item img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 8px;
+        }
+
+        .gift-item p {
+            font-size: 13px;
+            text-align: center;
+            margin: 0;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .btn-primary {
+            background: #fe2c55;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(254, 44, 85, 0.3);
+        }
+
+        .btn-primary:active { transform: scale(0.95); }
+        .btn-primary:disabled { background: #777; cursor: not-allowed; }
+
+        input {
+            background: #fff;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 12px 16px;
+            width: 100%;
+            color: #000;
+            margin: 20px 0;
+            outline: none;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        input:focus { border-color: #fe2c55; }
+
+        .hidden { display: none !important; }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Подвоєна кількість плаваючих іконок (10 штук) -->
+    <!-- Group A -->
+    <img src="https://img.icons8.com/?size=80&id=OSktZESVMduA&format=png" class="floating-icon" style="top: 5%; left: 5%; animation: float-1 25s infinite alternate ease-in-out;">
+    <img src="https://img.icons8.com/?size=50&id=RtrFapjqvvSP&format=png" class="floating-icon" style="top: 70%; right: 5%; animation: float-2 20s infinite alternate ease-in-out;">
+    <img src="https://img.icons8.com/?size=80&id=H6XC8PMdUgRz&format=png" class="floating-icon" style="bottom: 5%; left: 10%; animation: float-3 30s infinite reverse ease-in-out;">
+    <img src="https://img.icons8.com/?size=80&id=OSktZESVMduA&format=png" class="floating-icon" style="top: 35%; left: 45%; animation: float-2 35s infinite alternate-reverse linear;">
+    <img src="https://img.icons8.com/?size=50&id=RtrFapjqvvSP&format=png" class="floating-icon" style="bottom: 35%; right: 45%; animation: float-1 28s infinite linear;">
+    
+    <!-- Group B (New additional icons) -->
+    <img src="https://img.icons8.com/?size=80&id=H6XC8PMdUgRz&format=png" class="floating-icon" style="top: 15%; right: 15%; animation: float-2 22s infinite linear; animation-delay: -2s;">
+    <img src="https://img.icons8.com/?size=80&id=OSktZESVMduA&format=png" class="floating-icon" style="bottom: 15%; right: 20%; animation: float-3 40s infinite alternate ease-in-out; animation-delay: -5s;">
+    <img src="https://img.icons8.com/?size=50&id=RtrFapjqvvSP&format=png" class="floating-icon" style="top: 50%; left: 10%; animation: float-1 18s infinite linear; animation-delay: -10s;">
+    <img src="https://img.icons8.com/?size=80&id=H6XC8PMdUgRz&format=png" class="floating-icon" style="bottom: 50%; left: 30%; animation: float-2 32s infinite reverse linear;">
+    <img src="https://img.icons8.com/?size=50&id=RtrFapjqvvSP&format=png" class="floating-icon" style="top: 80%; left: 60%; animation: float-3 26s infinite ease-in-out;">
+
+    <!-- Етап 1: Введення нікнейму -->
+    <div id="step-nickname" class="modal-overlay">
+        <div class="glass-panel">
+            <img src="https://www.logo.wine/a/logo/TikTok/TikTok-Logomark%26Wordmark-Vertical-Logo.wine.svg" alt="TikTok" class="w-48 mx-auto mb-4">
+            <h2 class="text-lg font-bold mb-2">Enter Username</h2>
+            <input type="text" id="nickname-input" placeholder="TikTok Nickname" autocomplete="off">
+            <button class="btn-primary" onclick="submitNickname()">OK</button>
+        </div>
+    </div>
+
+    <!-- Етап 2: Вітання -->
+    <div id="step-congrats" class="modal-overlay hidden">
+        <div class="glass-panel">
+            <h2 class="text-2xl font-bold mb-4">Welcome!</h2>
+            <p class="text-lg mb-6">You have <span class="text-[#fe2c55] font-bold">3 FREE SPINS</span></p>
+            <button class="btn-primary" onclick="showGame()">OK</button>
+        </div>
+    </div>
+
+    <!-- Основний ігровий інтерфейс -->
+    <div id="game-ui" class="w-full flex flex-col items-center mt-10 opacity-0 transition-opacity duration-700 hidden">
+        <div class="inventory-section">
+            <h3 class="text-gray-700 uppercase text-xs font-bold tracking-widest">My Rewards</h3>
+            <div class="won-container" id="won-container">
+                <!-- Виграні подарунки з'являться тут -->
+            </div>
+        </div>
+
+        <div class="roulette-wrapper">
+            <div class="roulette-line"></div>
+            <div class="roulette-track" id="roulette-track">
+                <!-- Трек рулетки -->
+            </div>
+        </div>
+
+        <div class="mt-8 w-full max-w-[300px] text-center px-4">
+            <p class="mb-4 text-sm font-bold bg-white/40 rounded-full py-1">Spins Left: <span id="spins-left" class="text-[#fe2c55] text-lg">3</span></p>
+            <button id="spin-button" class="btn-primary text-xl" onclick="startSpin()">SPIN</button>
+        </div>
+    </div>
+
+    <script>
+        // Список подарунків (без цін)
+        const giftsData = [
+            { name: "Rose", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp" },
+            { name: "GG", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/3f02fa9594bd1495ff4e8aa5ae265eef~tplv-obj.webp" },
+            { name: "TikTok", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/802a21ae29f9fae5abe3693de9f874bd~tplv-obj.webp" },
+            { name: "Money Gun", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/e0589e95a2b41970f0f30f6202f5fce6~tplv-obj.webp" },
+            { name: "Lion", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4fb89af2082a290b37d704e20f4fe729~tplv-obj.webp" },
+            { name: "Private Jet", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/921c6084acaa2339792052058cbd3fd3~tplv-obj.webp" },
+            { name: "Galaxy", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/79a02148079526539f7599150da9fd28.png~tplv-obj.webp" },
+            { name: "TikTok Universe", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8f471afbcebfda3841a6cc515e381f58~tplv-obj.webp" },
+            { name: "Hand Hearts", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6cd022271dc4669d182cad856384870f~tplv-obj.webp" },
+            { name: "Phoenix", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/ef248375c4167d70c1642731c732c982~tplv-obj.webp" },
+            { name: "Interstellar", img: "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8520d47b59c202a4534c1560a355ae06~tplv-obj.webp" }
+        ];
+
+        let spinsLeft = 3;
+        const giftWidth = 120;
+        const track = document.getElementById('roulette-track');
+        const spinBtn = document.getElementById('spin-button');
+        const spinsDisplay = document.getElementById('spins-left');
+
+        function submitNickname() {
+            const val = document.getElementById('nickname-input').value;
+            if (val.trim().length < 2) return;
+            document.getElementById('step-nickname').classList.add('hidden');
+            document.getElementById('step-congrats').classList.remove('hidden');
+        }
+
+        function showGame() {
+            document.getElementById('step-congrats').classList.add('hidden');
+            const gameUi = document.getElementById('game-ui');
+            gameUi.classList.remove('hidden');
+            setTimeout(() => gameUi.style.opacity = '1', 50);
+            initRoulette();
+        }
+
+        function initRoulette() {
+            track.innerHTML = '';
+            // Генеруємо довгу стрічку подарунків
+            for (let i = 0; i < 100; i++) {
+                const gift = giftsData[Math.floor(Math.random() * giftsData.length)];
+                const div = document.createElement('div');
+                div.className = 'gift-item';
+                div.innerHTML = `<img src="${gift.img}" alt="${gift.name}" onerror="this.src='https://via.placeholder.com/80?text=Gift'"><p>${gift.name}</p>`;
+                track.appendChild(div);
+            }
+        }
+
+        function startSpin() {
+            if (spinsLeft <= 0) return;
+
+            spinBtn.disabled = true;
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0)';
+            track.offsetHeight; // Виклик примусового перемальовування
+
+            // Визначаємо ціль (індекси 80-90 для тривалого ефекту прокрутки)
+            const targetIndex = 80 + Math.floor(Math.random() * 10);
+            const winner = track.children[targetIndex];
+            const winnerName = winner.querySelector('p').innerText;
+            const winnerImg = winner.querySelector('img').src;
+
+            const wrapperWidth = document.querySelector('.roulette-wrapper').offsetWidth;
+            const centerOffset = (targetIndex * giftWidth) - (wrapperWidth / 2) + (giftWidth / 2);
+
+            track.style.transition = 'transform 5s cubic-bezier(0.15, 0, 0.15, 1)';
+            track.style.transform = `translateX(-${centerOffset}px)`;
+
+            setTimeout(() => {
+                addToWon(winnerName, winnerImg);
+                spinsLeft--;
+                spinsDisplay.innerText = spinsLeft;
+
+                if (spinsLeft > 0) {
+                    spinBtn.disabled = false;
+                } else {
+                    spinBtn.innerText = "FINISH";
+                    finishGame();
+                }
+            }, 5200);
+        }
+
+        function addToWon(name, img) {
+            const container = document.getElementById('won-container');
+            const div = document.createElement('div');
+            div.className = 'won-item';
+            div.innerHTML = `<img src="${img}" alt="${name}"><p>${name}</p>`;
+            container.appendChild(div);
+        }
+
+        function finishGame() {
+            const user = document.getElementById('nickname-input').value;
+            setTimeout(() => {
+                const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML = `
+                    <div class="glass-panel">
+                        <h2 class="text-xl font-bold mb-4">Game Finished!</h2>
+                        <p class="mb-6">User <span class="text-[#fe2c55] font-bold">${user}</span>, your gifts have been collected!</p>
+                        <button class="btn-primary" onclick="location.reload()">PLAY AGAIN</button>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+            }, 1000);
+        }
+
+        document.getElementById('nickname-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') submitNickname();
+        });
+    </script>
+</body>
+</html>
